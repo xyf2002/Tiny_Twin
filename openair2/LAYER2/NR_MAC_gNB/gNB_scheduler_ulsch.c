@@ -37,7 +37,9 @@
 #include "LAYER2/NR_MAC_COMMON/nr_mac_extern.h"
 #include "LAYER2/nr_rlc/nr_rlc_oai_api.h"
 #include "LAYER2/RLC/rlc.h"
+#ifdef OAI_EDGERIC
 #include "./../../../executables/edgeric/wrapper.h"
+#endif
 
 // #define SRS_IND_DEBUG
 
@@ -1848,7 +1850,9 @@ static void pf_ul(module_id_t module_id,
     UE->ul_thr_ue = (1 - a) * UE->ul_thr_ue + a * b;
     ////////////////////////////////////////////////////
    
-    ric_set_rx_bytes(agent, UE -> rnti, UE->ul_thr_ue);
+#ifdef OAI_EDGERIC
+    ric_set_rx_bytes(agent, UE->rnti, UE->ul_thr_ue);
+#endif
    
     /////////////////////////////////////////////////////
     // // log UL TPT // //
@@ -2394,7 +2398,9 @@ void nr_schedule_ulsch(module_id_t module_id, frame_t frame, sub_frame_t slot, n
       sched_ctrl->sched_ul_bytes += sched_pusch->tb_size;
       UE->mac_stats.ul.total_rbs += sched_pusch->rbSize;
       //////////////////////////////////////////////
+#ifdef OAI_EDGERIC
       ric_set_ul_buffer(agent, UE->rnti, sched_ctrl->sched_ul_bytes);
+#endif
       //////////////////////////////////////////////
 
     } else {

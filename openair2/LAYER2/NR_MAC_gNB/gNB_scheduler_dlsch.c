@@ -44,7 +44,9 @@
 #include "executables/softmodem-common.h"
 #include "../../../nfapi/oai_integration/vendor_ext.h"
 #include <time.h>
+#ifdef OAI_EDGERIC
 #include "./../../../executables/edgeric/wrapper.h"
+#endif
 
 ////////////////////////////////////////////////////////
 /////* DLSCH MAC PDU generation (6.1.2 TS 38.321) */////
@@ -389,7 +391,9 @@ static void nr_store_dlsch_buffer(module_id_t module_id, frame_t frame, sub_fram
       sched_ctrl->num_total_bytes += sched_ctrl->rlc_status[lcid].bytes_in_buffer;
       ////////////////////////////////////////////////////////////////////////////////////////////////
     
+#ifdef OAI_EDGERIC
       ric_set_dl_buffer(agent, rnti, sched_ctrl->rlc_status[lcid].bytes_in_buffer);
+#endif
       
       ////////////////////////////////////////////////////////////////////////////////////////////////
       
@@ -822,17 +826,6 @@ static int comparator(const void *p, const void *q) {
 //   UEsched_t *iterator = UE_sched;
 
   
-//   // // log TTI times // //
-//   struct timespec start; // Structs to store time
-//   // fprintf(fplog3, "%d\n", tti_log);
-//   clock_gettime(CLOCK_REALTIME, &start);
-//   if (tti_log){
-//     if (timing_array_index < _ARRAY_SIZE) {
-//       timing_array[timing_array_index] = start.tv_sec * 1000000000 + start.tv_nsec;
-//       timing_array_index = timing_array_index + 1;  
-//     }
-//   }
-
 //   const int min_rbSize = 5;
 //   ////////////////////////////////////////////////////////////////////////////////////////////////////
 //   tti_counter=tti_counter+1;
@@ -1021,7 +1014,9 @@ static void pf_dl(module_id_t module_id,
   int curUE = 0;
   int CC_id = 0;
   /////////////////////////////////////////////////////////////////////////////////////////////////////////
+#ifdef OAI_EDGERIC
   ric_get_mcs_from_er(agent);
+#endif
   /////////////////////////////////////////////////////////////////////////////////////////////////////////
   /* Loop UE_info->list to check retransmission */
   UE_iterator(UE_list, UE) {
@@ -1046,9 +1041,11 @@ static void pf_dl(module_id_t module_id,
     UE->dl_thr_ue = (1 - a) * UE->dl_thr_ue + a * b;
 
     //////////////////////////////parameter：tbs(tx_bytes)//////////////////////////////
-    ric_set_tx_bytes(agent, UE -> rnti, UE -> dl_thr_ue);
-    ric_set_snr(agent, UE -> rnti, sched_ctrl->pusch_snrx10 / 10);
-    ric_set_cqi(agent, UE -> rnti, sched_ctrl->CSI_report.cri_ri_li_pmi_cqi_report.wb_cqi_1tb);
+#ifdef OAI_EDGERIC
+    ric_set_tx_bytes(agent, UE->rnti, UE->dl_thr_ue);
+    ric_set_snr(agent, UE->rnti, sched_ctrl->pusch_snrx10 / 10);
+    ric_set_cqi(agent, UE->rnti, sched_ctrl->CSI_report.cri_ri_li_pmi_cqi_report.wb_cqi_1tb);
+#endif
     
     NR_bler_stats_t *bler_stats = &sched_ctrl->dl_bler_stats;
     int num_dl_retx = (int)(stats->rounds[1] - bler_stats->rounds[1]);
@@ -1114,7 +1111,9 @@ static void pf_dl(module_id_t module_id,
 
       //////////////////////////////parameter：tbs(dl_tbs)//////////////////////////////
 
-      ric_set_dl_tbs(agent, UE -> rnti, tbs*1.0000001);
+#ifdef OAI_EDGERIC
+      ric_set_dl_tbs(agent, UE->rnti, tbs * 1.0000001);
+#endif
       
       ///////////////////////////////////////////////////////////////////////////////////////////////
       float coeff_ue = (float) tbs / UE->dl_thr_ue;
@@ -1139,12 +1138,26 @@ static void pf_dl(module_id_t module_id,
   const int min_rbSize = 5;
   ////////////////////////////////////////////////////////////////////////////////////////////////////
   tti_counter=tti_counter+1;
+  if (tti_log) {
+    struct timespec tti_start;
+    clock_gettime(CLOCK_REALTIME, &tti_start);
+    int sample_index = __sync_fetch_and_add(&timing_array_index, 1);
+    if (sample_index < _ARRAY_SIZE) {
+      timing_array[sample_index] = tti_start.tv_sec * 1000000000ULL + tti_start.tv_nsec;
+    } else {
+      __sync_fetch_and_sub(&timing_array_index, 1);
+    }
+  }
+ #ifdef OAI_EDGERIC
   ric_setTTI(agent, tti_counter);
   ric_send_to_er(agent);
   ric_printmyvariables(agent);
+ #endif
   int rb_total_num=0;
   int first_time_flag=0;
+#ifdef OAI_EDGERIC
   ric_get_weights_from_er(agent);
+#endif
   ////////////////////////////////////////////////////////////////////////////////////////////////////
   
 

@@ -85,7 +85,9 @@ unsigned short config_frames[4] = {2,9,11,13};
 #include "gnb_config.h"
 #include "openair2/E1AP/e1ap_common.h"
 #include "LAYER2/NR_MAC_gNB/nr_mac_gNB.h"
+#ifdef OAI_EDGERIC
 #include "./edgeric/wrapper.h"
+#endif
 #ifdef ENABLE_AERIAL
 #include "nfapi/oai_integration/aerial/fapi_nvIPC.h"
 #endif
@@ -94,7 +96,9 @@ unsigned short config_frames[4] = {2,9,11,13};
 #include "openair2/E2AP/RAN_FUNCTION/init_ran_func.h"
 #endif
 
+#ifdef OAI_EDGERIC
 EdgeRIC* agent;
+#endif
 int tti_counter=0;
 
 extern FILE *fplog2;
@@ -652,8 +656,10 @@ void init_eNB_afterRU(void);
 configmodule_interface_t *uniqCfg = NULL;
 int main( int argc, char **argv ) {
 
+#ifdef OAI_EDGERIC
   agent = ric_create();
   ric_init(agent);
+#endif
 
 
   int ru_id, CC_id = 0;
@@ -884,8 +890,9 @@ int main( int argc, char **argv ) {
   printf("oai_exit=%d\n",oai_exit);
 
   // flush all content of timing_array to the file pointed to by fplog
-  for(int itt = 0; itt < _ARRAY_SIZE; itt++) {
-    fprintf(fptti, "%llu\n", timing_array[itt]);
+  const int recorded_tti_samples = timing_array_index < _ARRAY_SIZE ? timing_array_index : _ARRAY_SIZE;
+  for (int itt = 0; itt < recorded_tti_samples; itt++) {
+    fprintf(fptti, "%.9f\n", timing_array[itt] / 1000000000.0);
   }
   fprintf(fptti, "%d\n", 9999);
   fflush(fptti);
@@ -935,7 +942,9 @@ int main( int argc, char **argv ) {
     if (RC.ru[ru_id]->ifdevice.trx_end_func)
       RC.ru[ru_id]->ifdevice.trx_end_func(&RC.ru[ru_id]->ifdevice);
   }
+#ifdef OAI_EDGERIC
   ric_destroy(agent);
+#endif
   free(pckg);
   logClean();
   for (int i=0;i<50;i++){

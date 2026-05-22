@@ -1997,7 +1997,10 @@ target_link_libraries(lte-uesoftmodem PRIVATE asn1_nr_rrc_hdrs asn1_lte_rrc_hdrs
 # force the generation of ASN.1 so that we don't need to wait during the build
 target_link_libraries(lte-uesoftmodem PRIVATE
                       asn1_lte_rrc asn1_s1ap asn1_m2ap asn1_m3ap asn1_x2ap)
-add_subdirectory(${OPENAIR_DIR}/executables/edgeric)
+add_boolean_option(OAI_EDGERIC OFF "Build Edgeric integration" ON)
+if (OAI_EDGERIC)
+  add_subdirectory(${OPENAIR_DIR}/executables/edgeric)
+endif()
 # nr-softmodem
 ###################################################
 
@@ -2031,7 +2034,9 @@ target_link_libraries(nr-softmodem PRIVATE asn1_nr_rrc_hdrs asn1_lte_rrc_hdrs)
 target_link_libraries(nr-softmodem PRIVATE asn1_nr_rrc_hdrs asn1_lte_rrc_hdrs)
 add_boolean_option(OAI_AERIAL OFF "Activate OAI's AERIAL driver" OFF)
 
-target_link_libraries(nr-softmodem PRIVATE edgericc) 
+if (OAI_EDGERIC)
+  target_link_libraries(nr-softmodem PRIVATE edgericc)
+endif()
 
 if (OAI_AERIAL)
   target_compile_definitions(nr-softmodem PUBLIC ENABLE_AERIAL)

@@ -61,7 +61,9 @@
 #include "nfapi/oai_integration/vendor_ext.h"
 
 #include "common/utils/alg/find.h"
+#ifdef OAI_EDGERIC
 #include "./../../../executables/edgeric/wrapper.h"
+#endif
 
 //#define DEBUG_DCI
 
@@ -698,7 +700,10 @@ bool nr_find_nb_rb_new(const rnti_t rnti,
   //////////////////////////////////////////////////////////////////////////////////////////////////
 
   
-  float opt_weights_recvd = ric_get_weights(agent, rnti);
+  float opt_weights_recvd = FLT_MAX;
+#ifdef OAI_EDGERIC
+  opt_weights_recvd = ric_get_weights(agent, rnti);
+#endif
   float weights_to_log;
   //printf("weight in prim %f rnti:%d\n",opt_weights_recvd,rnti);
   if(opt_weights_recvd != FLT_MAX)
@@ -904,9 +909,11 @@ int get_mcs_from_bler_new(int rnti,         /////////////////////// add
     new_mcs -= 1;
   // else we are within threshold boundaries
 //////////////////////////////////////////////////////////////////////////////////////
-  uint8_t opt_mcs_recvd = ric_get_mcs(agent, rnti);
-  //printf("opt mcs from prim %d\n", opt_mcs_recvd);
-  if(opt_mcs_recvd != 255)
+  uint8_t opt_mcs_recvd = 255;
+#ifdef OAI_EDGERIC
+  opt_mcs_recvd = ric_get_mcs(agent, rnti);
+#endif
+  if (opt_mcs_recvd != 255)
     new_mcs = opt_mcs_recvd;
 ///////////////////////////////////////////////////////////////////////////////////////
   bler_stats->last_frame = frame;
